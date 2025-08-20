@@ -541,6 +541,10 @@ class ArchitecturalDiagramVisualization {
             ? this.allData.nodes.filter(n => (n.codebase || '') === this.selectedCodebase)
             : this.allData.nodes.slice();
         
+        // Only include nodes that map well to architecture syntax
+        const allowedTypes = new Set(['SYSTEM', 'SERVICE', 'DATABASE', 'API']);
+        nodes = nodes.filter(n => allowedTypes.has(String(n.componentType || n.type || '').toUpperCase()));
+
         // Limit node count to prevent parsing issues with large datasets
         const MAX_NODES = 50;
         if (nodes.length > MAX_NODES) {
@@ -576,12 +580,12 @@ class ArchitecturalDiagramVisualization {
         };
         const escapeLabel = (s) => {
             return String(s || 'Unnamed')
-                .replace(/["'\\]/g, '_')       // Replace quotes and backslashes
+                .replace(/[^a-zA-Z0-9\s]/g, ' ') // Remove punctuation/symbols that upset parser
                 .replace(/[\r\n\t]/g, ' ')     // Replace whitespace chars
-                .replace(/\s+/g, ' ')          // Normalize multiple spaces
-                .trim()                        // Remove leading/trailing spaces
-                .substring(0, 50)              // Shorter limit for architecture
-                || 'Unnamed';                  // Fallback
+                .replace(/\s+/g, ' ')           // Normalize multiple spaces
+                .trim()                          // Remove leading/trailing spaces
+                .substring(0, 50)                // Shorter limit for architecture
+                || 'Unnamed';                    // Fallback
         };
         
         // Icon mapping for architecture diagrams
@@ -603,6 +607,7 @@ class ArchitecturalDiagramVisualization {
             const groupId = sanitizeId(codebase);
             const groupLabel = escapeLabel(codebase);
             lines.push(`    group ${groupId}(cloud)[${groupLabel}]`);
+            lines.push(''); // blank line for parser friendliness
         });
 
         // Emit services
@@ -616,14 +621,11 @@ class ArchitecturalDiagramVisualization {
             lines.push(`    service ${serviceId}(${serviceIcon})[${serviceName}] in ${groupId}`);
         });
 
-        // Emit edges with direction hints
+        // Emit edges with direction hints (use simple '-' to match parser expectations)
         links.forEach(link => {
             const sourceId = sanitizeId(link.source);
             const targetId = sanitizeId(link.target);
-            
-            // Simple left-to-right connection for now
-            // Could be enhanced with more sophisticated positioning logic
-            lines.push(`    ${sourceId}:R --> L:${targetId}`);
+            lines.push(`    ${sourceId}:R - L:${targetId}`);
         });
 
         return lines.join('\n');
