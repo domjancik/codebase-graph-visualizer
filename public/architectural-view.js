@@ -6,6 +6,22 @@ class ArchitecturalDiagramVisualization {
         this.allData = { nodes: [], links: [] }; // Store original data for filtering
         this.selectedCodebase = '';
 
+        // View mode (d3 | mermaid)
+        this.viewMode = 'd3';
+        this.mermaidContainer = document.getElementById('mermaidContainer');
+        try {
+            if (window.mermaid && typeof window.mermaid.initialize === 'function') {
+                window.mermaid.initialize({
+                    startOnLoad: false,
+                    theme: 'dark',
+                    securityLevel: 'loose',
+                    fontFamily: 'Inter, Arial, sans-serif'
+                });
+            }
+        } catch (e) {
+            console.warn('Mermaid initialization failed or not available:', e);
+        }
+
         // Configuration
         this.config = {
             layerSpacing: 200,
@@ -91,6 +107,15 @@ class ArchitecturalDiagramVisualization {
         // Layout controls with multiple event types for real-time updates
         const layerSpacingSlider = document.getElementById('layerSpacing');
         const nodeSpacingSlider = document.getElementById('nodeSpacing');
+        const viewModeSelect = document.getElementById('viewModeSelect');
+
+        // Initialize view mode selector
+        if (viewModeSelect) {
+            this.viewMode = viewModeSelect.value;
+            viewModeSelect.addEventListener('change', (e) => {
+                this.switchViewMode(e.target.value);
+            });
+        }
         
         // Layer spacing slider
         const updateLayerSpacing = (e) => {
@@ -182,11 +207,20 @@ class ArchitecturalDiagramVisualization {
             this.populateCodebaseSelector();
             
             this.updateStatistics(data.statistics);
-            this.renderVisualization();
+            this.render();
         } catch (error) {
             console.error('Error loading data:', error);
             // Show error in the UI
             this.showError(`Failed to load data: ${error.message}`);
+        }
+    }
+
+    // Render based on current view mode
+    render() {
+        if (this.viewMode === 'mermaid') {
+            this.renderMermaid();
+        } else {
+            this.renderVisualization();
         }
     }
 
@@ -212,6 +246,94 @@ class ArchitecturalDiagramVisualization {
 
         this.data.nodes.forEach(node => this.createNodeElement(node));
         this.data.links.forEach(link => this.createConnectionElement(link));
+
+        // Toggle containers visibility
+        if (this.mermaidContainer) this.mermaidContainer.style.display = 'none';
+        if (this.architecturalCanvas) this.architecturalCanvas.style.display = 'block';
+    }
+
+    // Switch between D3 and Mermaid modes
+    switchViewMode(mode) {
+        this.viewMode = mode;
+        if (mode === 'mermaid') {
+            // Hide D3 canvas, show Mermaid container
+            if (this.architecturalCanvas) this.architecturalCanvas.style.display = 'none';
+            if (this.mermaidContainer) this.mermaidContainer.style.display = 'block';
+            this.renderMermaid();
+        } else {
+            // Show D3 canvas
+            if (this.mermaidContainer) this.mermaidContainer.style.display = 'none';
+            if (this.architecturalCanvas) this.architecturalCanvas.style.display = 'block';
+            this.renderVisualization();
+        }
+    }
+
+    // Build and render Mermaid diagram from current data
+    async renderMermaid() {
+        if (!this.mermaidContainer) return;
+
+        const def = this.buildMermaidDefinition();
+        try {
+            if (window.mermaid && typeof window.mermaid.render === 'function') {
+                const { svg } = await window.mermaid.render('archDiagram', def);
+                this.mermaidContainer.innerHTML = svg;
+            } else {
+                // Fallback: show mermaid code block
+                this.mermaidContainer.innerHTML = `<pre style="color:#fff; padding:12px;">${def.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`;
+            }
+        } catch (e) {
+            console.error('Mermaid render error:', e);
+            this.mermaidContainer.innerHTML = `<div style="color:#ff6b6b; padding:12px;">Failed to render Mermaid diagram. Error: ${e.message}</div>`;
+        }
+    }
+
+    // Generate Mermaid flowchart definition with inferred icons
+    buildMermaidDefinition() {
+        // Filter by selected codebase if set
+        const nodes = this.selectedCodebase
+            ? this.allData.nodes.filter(n => (n.codebase || '') === this.selectedCodebase)
+            : this.allData.nodes.slice();
+        const nodeIds = new Set(nodes.map(n => n.id));
+        const links = (this.allData.links || []).filter(l => nodeIds.has(l.source) && nodeIds.has(l.target));
+
+        const lines = [];
+        const direction = 'TD'; // top-down layout
+        lines.push(`flowchart ${direction}`);
+
+        // Node label with inferred icon
+        const iconForType = (t) => {
+            switch ((t || '').toUpperCase()) {
+                case 'SYSTEM': return '🏛️';
+                case 'SERVICE': return '🛠️';
+                case 'DATABASE': return '🗄️';
+                case 'API': return '🔌';
+                case 'MODULE': return '📦';
+                case 'LIBRARY': return '📚';
+                default: return '📁';
+            }
+        };
+
+        const sanitizeId = (s) => String(s).replace(/[^a-zA-Z0-9_]/g, '_');
+        const escapeLabel = (s) => String(s || '').replace(/"/g, '\"');
+
+        // Emit nodes
+        nodes.forEach(n => {
+            const id = sanitizeId(n.id);
+            const label = `${iconForType(n.componentType || n.type || 'COMPONENT')} ${escapeLabel(n.name || n.id)}`;
+            // Use standard box; could vary shapes later based on type
+            lines.push(`${id}["${label}"]`);
+        });
+
+        // Emit edges with relationship labels
+        links.forEach(l => {
+            const s = sanitizeId(l.source);
+            const t = sanitizeId(l.target);
+            const rel = l.relationshipType || l.type || '';
+            const relLabel = rel ? `|${escapeLabel(rel)}|` : '';
+            lines.push(`${s} -->${relLabel} ${t}`);
+        });
+
+        return lines.join('\n');
     }
 
     createNodeElement(node) {

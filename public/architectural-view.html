@@ -7,6 +7,8 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="architectural-view.css">
     <script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- Mermaid for architecture diagrams -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
     <!-- Markdown rendering -->
     <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
@@ -18,6 +20,11 @@
         <div class="controls">
             <select id="codebaseSelect">
                 <option value="">All Codebases</option>
+            </select>
+            <label style="margin-right: 8px;">View:</label>
+            <select id="viewModeSelect">
+                <option value="d3">D3</option>
+                <option value="mermaid">Mermaid</option>
             </select>
             <button id="refreshBtn">🔄 Refresh</button>
             <button id="centerBtn">🎯 Center</button>
@@ -103,6 +110,9 @@
 
         <div class="visualization-container">
             <div id="architecturalCanvas"></div>
+            <div id="mermaidContainer" style="display:none; width:100%; height:100%; overflow:auto; background:#1e1e1e;">
+                <!-- Mermaid diagrams will be injected here -->
+            </div>
             <div class="arch-legend">
                 <h4>Legend</h4>
                 <div class="legend-section">
