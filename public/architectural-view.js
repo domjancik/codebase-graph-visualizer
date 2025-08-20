@@ -439,9 +439,17 @@ class ArchitecturalDiagramVisualization {
     // Generate Mermaid flowchart definition with inferred icons
     buildMermaidDefinition() {
         // Filter by selected codebase if set
-        const nodes = this.selectedCodebase
+        let nodes = this.selectedCodebase
             ? this.allData.nodes.filter(n => (n.codebase || '') === this.selectedCodebase)
             : this.allData.nodes.slice();
+        
+        // Limit node count to prevent parsing issues with large datasets
+        const MAX_NODES = 50;
+        if (nodes.length > MAX_NODES) {
+            console.warn(`Too many nodes (${nodes.length}), limiting to ${MAX_NODES} for Mermaid flowchart view`);
+            nodes = nodes.slice(0, MAX_NODES);
+        }
+        
         const nodeIds = new Set(nodes.map(n => n.id));
         const links = (this.allData.links || []).filter(l => nodeIds.has(l.source) && nodeIds.has(l.target));
 
@@ -462,8 +470,20 @@ class ArchitecturalDiagramVisualization {
             }
         };
 
-        const sanitizeId = (s) => String(s).replace(/[^a-zA-Z0-9_]/g, '_');
-        const escapeLabel = (s) => String(s || '').replace(/"/g, '\"');
+        // Helper functions - consistent with architecture version
+        const sanitizeId = (s) => {
+            return String(s)
+                .replace(/[^a-zA-Z0-9_]/g, '_')  // Replace non-alphanumeric with underscore
+                .replace(/^[0-9]/, 'n$&')        // Prefix with 'n' if starts with number
+                .substring(0, 50);               // Limit length to prevent issues
+        };
+        const escapeLabel = (s) => {
+            return String(s || '')
+                .replace(/"/g, '\"')           // Escape quotes
+                .replace(/\n/g, ' ')           // Replace newlines with spaces
+                .replace(/\r/g, '')            // Remove carriage returns
+                .substring(0, 100);            // Limit length
+        };
 
         // Emit nodes
         nodes.forEach(n => {
@@ -488,9 +508,17 @@ class ArchitecturalDiagramVisualization {
     // Generate Mermaid architecture diagram definition
     buildMermaidArchitectureDefinition() {
         // Filter by selected codebase if set
-        const nodes = this.selectedCodebase
+        let nodes = this.selectedCodebase
             ? this.allData.nodes.filter(n => (n.codebase || '') === this.selectedCodebase)
             : this.allData.nodes.slice();
+        
+        // Limit node count to prevent parsing issues with large datasets
+        const MAX_NODES = 50;
+        if (nodes.length > MAX_NODES) {
+            console.warn(`Too many nodes (${nodes.length}), limiting to ${MAX_NODES} for Mermaid architecture view`);
+            nodes = nodes.slice(0, MAX_NODES);
+        }
+        
         const nodeIds = new Set(nodes.map(n => n.id));
         const links = (this.allData.links || []).filter(l => nodeIds.has(l.source) && nodeIds.has(l.target));
 
@@ -507,9 +535,20 @@ class ArchitecturalDiagramVisualization {
             codebaseGroups.get(codebase).push(node);
         });
 
-        // Helper functions
-        const sanitizeId = (s) => String(s).replace(/[^a-zA-Z0-9_]/g, '_');
-        const escapeLabel = (s) => String(s || '').replace(/"/g, '\"');
+        // Helper functions - more robust sanitization
+        const sanitizeId = (s) => {
+            return String(s)
+                .replace(/[^a-zA-Z0-9_]/g, '_')  // Replace non-alphanumeric with underscore
+                .replace(/^[0-9]/, 'n$&')        // Prefix with 'n' if starts with number
+                .substring(0, 50);               // Limit length to prevent issues
+        };
+        const escapeLabel = (s) => {
+            return String(s || '')
+                .replace(/"/g, '\"')           // Escape quotes
+                .replace(/\n/g, ' ')           // Replace newlines with spaces
+                .replace(/\r/g, '')            // Remove carriage returns
+                .substring(0, 100);            // Limit length
+        };
         
         // Icon mapping for architecture diagrams
         const iconForType = (t) => {
