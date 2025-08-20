@@ -25,6 +25,7 @@
             <select id="viewModeSelect">
                 <option value="d3">D3</option>
                 <option value="mermaid">Mermaid</option>
+                <option value="architecture">Architecture</option>
             </select>
             <button id="refreshBtn">🔄 Refresh</button>
             <button id="centerBtn">🎯 Center</button>
@@ -110,8 +111,15 @@
 
         <div class="visualization-container">
             <div id="architecturalCanvas"></div>
-            <div id="mermaidContainer" style="display:none; width:100%; height:100%; overflow:auto; background:#1e1e1e;">
-                <!-- Mermaid diagrams will be injected here -->
+            <div id="mermaidContainer" style="display:none; width:100%; height:100%; overflow:hidden; background:#1e1e1e; position:relative;">
+                <div id="mermaidContent" style="transform-origin: 0 0; transition: transform 0.2s ease; cursor: grab;">
+                    <!-- Mermaid diagrams will be injected here -->
+                </div>
+                <div id="mermaidControls" style="position:absolute; top:10px; right:10px; z-index:100;">
+                    <button id="mermaidZoomIn" style="margin:2px; padding:5px 10px; background:rgba(255,255,255,0.2); color:white; border:none; border-radius:3px; cursor:pointer;">+</button>
+                    <button id="mermaidZoomOut" style="margin:2px; padding:5px 10px; background:rgba(255,255,255,0.2); color:white; border:none; border-radius:3px; cursor:pointer;">−</button>
+                    <button id="mermaidReset" style="margin:2px; padding:5px 10px; background:rgba(255,255,255,0.2); color:white; border:none; border-radius:3px; cursor:pointer;">⌂</button>
+                </div>
             </div>
             <div class="arch-legend">
                 <h4>Legend</h4>

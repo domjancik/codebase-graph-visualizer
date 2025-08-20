@@ -6,9 +6,21 @@ class ArchitecturalDiagramVisualization {
         this.allData = { nodes: [], links: [] }; // Store original data for filtering
         this.selectedCodebase = '';
 
-        // View mode (d3 | mermaid)
+        // View mode (d3 | mermaid | architecture)
         this.viewMode = 'd3';
         this.mermaidContainer = document.getElementById('mermaidContainer');
+        this.mermaidContent = document.getElementById('mermaidContent');
+        
+        // Mermaid zoom/pan state
+        this.mermaidZoom = {
+            scale: 1,
+            translateX: 0,
+            translateY: 0,
+            isDragging: false,
+            lastMouseX: 0,
+            lastMouseY: 0
+        };
+
         try {
             if (window.mermaid && typeof window.mermaid.initialize === 'function') {
                 window.mermaid.initialize({
@@ -21,6 +33,9 @@ class ArchitecturalDiagramVisualization {
         } catch (e) {
             console.warn('Mermaid initialization failed or not available:', e);
         }
+
+        // Setup Mermaid zoom/pan controls
+        this.setupMermaidControls();
 
         // Configuration
         this.config = {
@@ -183,6 +198,83 @@ class ArchitecturalDiagramVisualization {
         });
     }
 
+    setupMermaidControls() {
+        // Zoom controls
+        document.getElementById('mermaidZoomIn').addEventListener('click', () => {
+            this.mermaidZoomBy(1.2);
+        });
+        
+        document.getElementById('mermaidZoomOut').addEventListener('click', () => {
+            this.mermaidZoomBy(0.8);
+        });
+        
+        document.getElementById('mermaidReset').addEventListener('click', () => {
+            this.resetMermaidZoom();
+        });
+
+        // Mouse wheel zoom
+        if (this.mermaidContainer) {
+            this.mermaidContainer.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+                this.mermaidZoomBy(zoomFactor);
+            });
+        }
+
+        // Pan functionality
+        if (this.mermaidContent) {
+            this.mermaidContent.addEventListener('mousedown', (e) => {
+                this.mermaidZoom.isDragging = true;
+                this.mermaidZoom.lastMouseX = e.clientX;
+                this.mermaidZoom.lastMouseY = e.clientY;
+                this.mermaidContent.style.cursor = 'grabbing';
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (this.mermaidZoom.isDragging) {
+                    const deltaX = e.clientX - this.mermaidZoom.lastMouseX;
+                    const deltaY = e.clientY - this.mermaidZoom.lastMouseY;
+                    
+                    this.mermaidZoom.translateX += deltaX;
+                    this.mermaidZoom.translateY += deltaY;
+                    
+                    this.mermaidZoom.lastMouseX = e.clientX;
+                    this.mermaidZoom.lastMouseY = e.clientY;
+                    
+                    this.updateMermaidTransform();
+                }
+            });
+
+            document.addEventListener('mouseup', () => {
+                if (this.mermaidZoom.isDragging) {
+                    this.mermaidZoom.isDragging = false;
+                    this.mermaidContent.style.cursor = 'grab';
+                }
+            });
+        }
+    }
+
+    mermaidZoomBy(factor) {
+        this.mermaidZoom.scale *= factor;
+        this.mermaidZoom.scale = Math.max(0.1, Math.min(5, this.mermaidZoom.scale)); // Clamp between 0.1x and 5x
+        this.updateMermaidTransform();
+    }
+
+    resetMermaidZoom() {
+        this.mermaidZoom.scale = 1;
+        this.mermaidZoom.translateX = 0;
+        this.mermaidZoom.translateY = 0;
+        this.updateMermaidTransform();
+    }
+
+    updateMermaidTransform() {
+        if (this.mermaidContent) {
+            this.mermaidContent.style.transform = 
+                `scale(${this.mermaidZoom.scale}) translate(${this.mermaidZoom.translateX}px, ${this.mermaidZoom.translateY}px)`;
+        }
+    }
+
     async loadData() {
         try {
             console.log('Loading data from /api/graph...');
@@ -219,6 +311,8 @@ class ArchitecturalDiagramVisualization {
     render() {
         if (this.viewMode === 'mermaid') {
             this.renderMermaid();
+        } else if (this.viewMode === 'architecture') {
+            this.renderMermaidArchitecture();
         } else {
             this.renderVisualization();
         }
@@ -255,11 +349,16 @@ class ArchitecturalDiagramVisualization {
     // Switch between D3 and Mermaid modes
     switchViewMode(mode) {
         this.viewMode = mode;
-        if (mode === 'mermaid') {
+        if (mode === 'mermaid' || mode === 'architecture') {
             // Hide D3 canvas, show Mermaid container
             if (this.architecturalCanvas) this.architecturalCanvas.style.display = 'none';
             if (this.mermaidContainer) this.mermaidContainer.style.display = 'block';
-            this.renderMermaid();
+            
+            if (mode === 'mermaid') {
+                this.renderMermaid();
+            } else {
+                this.renderMermaidArchitecture();
+            }
         } else {
             // Show D3 canvas
             if (this.mermaidContainer) this.mermaidContainer.style.display = 'none';
@@ -270,21 +369,46 @@ class ArchitecturalDiagramVisualization {
 
     // Build and render Mermaid diagram from current data
     async renderMermaid() {
-        if (!this.mermaidContainer) return;
+        if (!this.mermaidContent) return;
 
         const def = this.buildMermaidDefinition();
         try {
             if (window.mermaid && typeof window.mermaid.render === 'function') {
                 const { svg } = await window.mermaid.render('archDiagram', def);
-                this.mermaidContainer.innerHTML = svg;
+                this.mermaidContent.innerHTML = svg;
             } else {
                 // Fallback: show mermaid code block
-                this.mermaidContainer.innerHTML = `<pre style="color:#fff; padding:12px;">${def.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`;
+                this.mermaidContent.innerHTML = `<pre style="color:#fff; padding:12px;">${def.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`;
             }
         } catch (e) {
             console.error('Mermaid render error:', e);
-            this.mermaidContainer.innerHTML = `<div style="color:#ff6b6b; padding:12px;">Failed to render Mermaid diagram. Error: ${e.message}</div>`;
+            this.mermaidContent.innerHTML = `<div style="color:#ff6b6b; padding:12px;">Failed to render Mermaid diagram. Error: ${e.message}</div>`;
         }
+        
+        // Reset zoom when new diagram is rendered
+        this.resetMermaidZoom();
+    }
+
+    // Build and render Mermaid architecture diagram
+    async renderMermaidArchitecture() {
+        if (!this.mermaidContent) return;
+
+        const def = this.buildMermaidArchitectureDefinition();
+        try {
+            if (window.mermaid && typeof window.mermaid.render === 'function') {
+                const { svg } = await window.mermaid.render('archDiagramArch', def);
+                this.mermaidContent.innerHTML = svg;
+            } else {
+                // Fallback: show mermaid code block
+                this.mermaidContent.innerHTML = `<pre style="color:#fff; padding:12px;">${def.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`;
+            }
+        } catch (e) {
+            console.error('Mermaid architecture render error:', e);
+            this.mermaidContent.innerHTML = `<div style="color:#ff6b6b; padding:12px;">Failed to render Mermaid architecture diagram. Error: ${e.message}<br><br>This feature requires Mermaid v11.1.0+ with architecture-beta support.</div>`;
+        }
+        
+        // Reset zoom when new diagram is rendered
+        this.resetMermaidZoom();
     }
 
     // Generate Mermaid flowchart definition with inferred icons
@@ -331,6 +455,77 @@ class ArchitecturalDiagramVisualization {
             const rel = l.relationshipType || l.type || '';
             const relLabel = rel ? `|${escapeLabel(rel)}|` : '';
             lines.push(`${s} -->${relLabel} ${t}`);
+        });
+
+        return lines.join('\n');
+    }
+
+    // Generate Mermaid architecture diagram definition
+    buildMermaidArchitectureDefinition() {
+        // Filter by selected codebase if set
+        const nodes = this.selectedCodebase
+            ? this.allData.nodes.filter(n => (n.codebase || '') === this.selectedCodebase)
+            : this.allData.nodes.slice();
+        const nodeIds = new Set(nodes.map(n => n.id));
+        const links = (this.allData.links || []).filter(l => nodeIds.has(l.source) && nodeIds.has(l.target));
+
+        const lines = [];
+        lines.push('architecture-beta');
+        
+        // Group nodes by codebase
+        const codebaseGroups = new Map();
+        nodes.forEach(node => {
+            const codebase = node.codebase || 'default';
+            if (!codebaseGroups.has(codebase)) {
+                codebaseGroups.set(codebase, []);
+            }
+            codebaseGroups.get(codebase).push(node);
+        });
+
+        // Helper functions
+        const sanitizeId = (s) => String(s).replace(/[^a-zA-Z0-9_]/g, '_');
+        const escapeLabel = (s) => String(s || '').replace(/"/g, '\"');
+        
+        // Icon mapping for architecture diagrams
+        const iconForType = (t) => {
+            switch ((t || '').toUpperCase()) {
+                case 'SYSTEM': return 'cloud';
+                case 'SERVICE': return 'server';
+                case 'DATABASE': return 'database';
+                case 'API': return 'internet';
+                case 'MODULE': return 'disk';
+                case 'LIBRARY': return 'disk';
+                case 'COMPONENT': return 'disk';
+                default: return 'disk';
+            }
+        };
+
+        // Emit groups (codebases)
+        codebaseGroups.forEach((nodeList, codebase) => {
+            const groupId = sanitizeId(codebase);
+            const groupLabel = escapeLabel(codebase);
+            lines.push(`    group ${groupId}(cloud)[${groupLabel}]`);
+        });
+
+        // Emit services
+        nodes.forEach(node => {
+            const serviceId = sanitizeId(node.id);
+            const serviceName = escapeLabel(node.name || node.id);
+            const serviceIcon = iconForType(node.componentType || node.type || 'COMPONENT');
+            const codebase = node.codebase || 'default';
+            const groupId = sanitizeId(codebase);
+            
+            lines.push(`    service ${serviceId}(${serviceIcon})[${serviceName}] in ${groupId}`);
+        });
+
+        // Emit edges with direction hints
+        links.forEach(link => {
+            const sourceId = sanitizeId(link.source);
+            const targetId = sanitizeId(link.target);
+            
+            // Simple left-to-right connection for now
+            // Could be enhanced with more sophisticated positioning logic
+            lines.push(`    ${sourceId}:R --> L:${targetId}`);
         });
 
         return lines.join('\n');
