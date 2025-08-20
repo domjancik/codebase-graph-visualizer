@@ -29,6 +29,7 @@ class ArchitecturalDiagramVisualization {
                     securityLevel: 'loose',
                     fontFamily: 'Inter, Arial, sans-serif'
                 });
+                console.log('Mermaid initialized, version:', window.mermaid?.version || 'unknown');
             }
         } catch (e) {
             console.warn('Mermaid initialization failed or not available:', e);
@@ -394,6 +395,8 @@ class ArchitecturalDiagramVisualization {
         if (!this.mermaidContent) return;
 
         const def = this.buildMermaidArchitectureDefinition();
+        console.log('Architecture diagram definition:', def);
+        
         try {
             if (window.mermaid && typeof window.mermaid.render === 'function') {
                 const { svg } = await window.mermaid.render('archDiagramArch', def);
@@ -404,7 +407,29 @@ class ArchitecturalDiagramVisualization {
             }
         } catch (e) {
             console.error('Mermaid architecture render error:', e);
-            this.mermaidContent.innerHTML = `<div style="color:#ff6b6b; padding:12px;">Failed to render Mermaid architecture diagram. Error: ${e.message}<br><br>This feature requires Mermaid v11.1.0+ with architecture-beta support.</div>`;
+            
+            // More detailed error handling
+            let errorMessage = '';
+            if (e.message.includes('No diagram type detected') || e.message.includes('architecture-beta')) {
+                errorMessage = `
+                    <div style="color:#ff6b6b; padding:20px; text-align:center;">
+                        <h3>⚠️ Architecture Diagram Not Supported</h3>
+                        <p>The current Mermaid version doesn't support architecture diagrams.</p>
+                        <p><strong>Requirements:</strong> Mermaid v11.1.0+ with architecture-beta support</p>
+                        <p><small>Current version: ${window.mermaid?.version || 'unknown'}</small></p>
+                        <br>
+                        <p><strong>Fallback:</strong> Try the "Mermaid" view mode instead, which uses flowchart syntax.</p>
+                        <details style="margin-top:15px;">
+                            <summary style="cursor:pointer;">Show generated architecture code</summary>
+                            <pre style="background:#2a2a2a; padding:10px; margin:10px 0; text-align:left; font-size:12px; overflow:auto;">${def.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                        </details>
+                    </div>
+                `;
+            } else {
+                errorMessage = `<div style="color:#ff6b6b; padding:12px;">Failed to render Mermaid architecture diagram. Error: ${e.message}</div>`;
+            }
+            
+            this.mermaidContent.innerHTML = errorMessage;
         }
         
         // Reset zoom when new diagram is rendered
