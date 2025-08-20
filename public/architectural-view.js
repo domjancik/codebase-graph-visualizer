@@ -395,7 +395,8 @@ class ArchitecturalDiagramVisualization {
         if (!this.mermaidContent) return;
 
         const def = this.buildMermaidArchitectureDefinition();
-        console.log('Architecture diagram definition:', def);
+        console.log('Architecture diagram definition (first 1000 chars):', def.substring(0, 1000));
+        console.log('Total definition length:', def.length);
         
         try {
             if (window.mermaid && typeof window.mermaid.render === 'function') {
@@ -407,6 +408,23 @@ class ArchitecturalDiagramVisualization {
             }
         } catch (e) {
             console.error('Mermaid architecture render error:', e);
+            console.log('Failed definition:', def);
+            
+            // Try simpler fallback - use flowchart instead
+            console.log('Attempting fallback to flowchart syntax...');
+            try {
+                const flowchartDef = this.buildMermaidDefinition();
+                const { svg } = await window.mermaid.render('archDiagramFallback', flowchartDef);
+                this.mermaidContent.innerHTML = `
+                    <div style="color:#ffa500; padding:10px; text-align:center; font-size:12px;">
+                        ⚠️ Architecture syntax failed, showing flowchart fallback
+                    </div>
+                    ${svg}
+                `;
+                return;
+            } catch (fallbackError) {
+                console.error('Fallback also failed:', fallbackError);
+            }
             
             // More detailed error handling
             let errorMessage = '';
@@ -426,7 +444,18 @@ class ArchitecturalDiagramVisualization {
                     </div>
                 `;
             } else {
-                errorMessage = `<div style="color:#ff6b6b; padding:12px;">Failed to render Mermaid architecture diagram. Error: ${e.message}</div>`;
+                errorMessage = `
+                    <div style="color:#ff6b6b; padding:20px; text-align:center;">
+                        <h3>⚠️ Parsing Error</h3>
+                        <p>Failed to render architecture diagram due to parsing issues.</p>
+                        <p><strong>Error:</strong> ${e.message}</p>
+                        <details style="margin-top:15px;">
+                            <summary style="cursor:pointer;">Show generated code</summary>
+                            <pre style="background:#2a2a2a; padding:10px; margin:10px 0; text-align:left; font-size:12px; overflow:auto;">${def.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                        </details>
+                        <p><small>Try selecting a specific codebase to reduce complexity, or use the "Mermaid" view mode.</small></p>
+                    </div>
+                `;
             }
             
             this.mermaidContent.innerHTML = errorMessage;
@@ -539,15 +568,20 @@ class ArchitecturalDiagramVisualization {
         const sanitizeId = (s) => {
             return String(s)
                 .replace(/[^a-zA-Z0-9_]/g, '_')  // Replace non-alphanumeric with underscore
-                .replace(/^[0-9]/, 'n$&')        // Prefix with 'n' if starts with number
-                .substring(0, 50);               // Limit length to prevent issues
+                .replace(/_{2,}/g, '_')          // Replace multiple underscores with single
+                .replace(/^[0-9_]/, 'n$&')       // Prefix with 'n' if starts with number or underscore
+                .replace(/[_-]+$/, '')           // Remove trailing underscores/dashes
+                .substring(0, 30)                // Shorter limit for architecture mode
+                || 'node_' + Math.random().toString(36).substr(2, 5); // Fallback if empty
         };
         const escapeLabel = (s) => {
-            return String(s || '')
-                .replace(/"/g, '\"')           // Escape quotes
-                .replace(/\n/g, ' ')           // Replace newlines with spaces
-                .replace(/\r/g, '')            // Remove carriage returns
-                .substring(0, 100);            // Limit length
+            return String(s || 'Unnamed')
+                .replace(/["'\\]/g, '_')       // Replace quotes and backslashes
+                .replace(/[\r\n\t]/g, ' ')     // Replace whitespace chars
+                .replace(/\s+/g, ' ')          // Normalize multiple spaces
+                .trim()                        // Remove leading/trailing spaces
+                .substring(0, 50)              // Shorter limit for architecture
+                || 'Unnamed';                  // Fallback
         };
         
         // Icon mapping for architecture diagrams
