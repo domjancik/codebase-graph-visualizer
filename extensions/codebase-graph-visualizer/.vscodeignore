@@ -1,0 +1,9 @@
+src/**
+**/*.ts
+**/*.map
+.vscode/**
+node_modules/**
+!node_modules/@types/**
+**/.git/**
+**/.gitignore
+**/.DS_Store

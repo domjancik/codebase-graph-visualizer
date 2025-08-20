@@ -1,0 +1,62 @@
+{
+  "name": "codebase-graph-visualizer",
+  "displayName": "Codebase Graph Visualizer",
+  "description": "Open the Codebase Graph Visualizer inside VS Code/Cursor via a Webview.",
+  "publisher": "local",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:codebaseGraphVisualizer.open",
+    "onCommand:codebaseGraphVisualizer.openTasks"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "codebaseGraphVisualizer.open",
+        "title": "Open Codebase Graph Visualizer"
+      },
+      {
+        "command": "codebaseGraphVisualizer.openTasks",
+        "title": "Open Codebase Tasks Board"
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "Codebase Graph Visualizer",
+      "properties": {
+        "codebaseGraphVisualizer.serverUrl": {
+          "type": "string",
+          "default": "http://localhost:3000",
+          "description": "Base URL of the running Codebase Graph Visualizer server (e.g., http://localhost:3000)"
+        },
+        "codebaseGraphVisualizer.viewPath": {
+          "type": "string",
+          "default": "/",
+          "description": "Path for the main graph view (e.g., / or /index.html)"
+        },
+        "codebaseGraphVisualizer.tasksPath": {
+          "type": "string",
+          "default": "/tasks.html",
+          "description": "Path for the tasks board view (e.g., /tasks.html)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "echo \"No lint configured\""
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.0"
+  }
+}
