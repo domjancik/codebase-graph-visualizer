@@ -34,6 +34,9 @@ let state = {
   commentsCache: new Map(), // taskId -> comments
 };
 
+// Track double-press for vim-like 'gg'
+let gFirstPressAt = 0;
+
 function normalizeProgress(p) {
   if (typeof p !== 'number') return 0;
   const v = p > 1 ? p / 100 : p;
@@ -148,6 +151,18 @@ function renderList() {
     return `${mark} [${status}] ${p}%  ${name}`;
   });
   listBox.setContent(rows.join('\n'));
+  ensureSelectedVisible();
+}
+
+function ensureSelectedVisible() {
+  // Keep the selected line in view by adjusting scroll position
+  try {
+    if (typeof listBox.setScroll === 'function') {
+      listBox.setScroll(state.selected);
+    } else if (typeof listBox.scrollTo === 'function') {
+      listBox.scrollTo(state.selected);
+    }
+  } catch {}
 }
 
 async function renderDetail() {
@@ -203,7 +218,10 @@ function indentLines(text, pad) {
 function renderStatus() {
   const sort = sorts[state.sortIndex].label;
   const q = state.searching ? ` /${state.searchQuery}` : '';
-  statusBox.setContent(`Arrows/j,k: navigate  s: sort(${sort})  /: search${q}  r: refresh  q: quit`);
+  statusBox.setContent(
+    `Arrows/j,k: navigate  gg/G: top/bottom  s: sort(${sort})  /: search${q}  ` +
+    `PgUp/PgDn, C-u/C-d, C-y/C-e: scroll detail  r: refresh  q: quit`
+  );
 }
 
 function cycleSort() {
@@ -274,6 +292,20 @@ function down() {
     renderDetail();
     screen.render();
   }
+}
+
+function goTop() {
+  state.selected = 0;
+  renderList();
+  renderDetail();
+  screen.render();
+}
+
+function goBottom() {
+  state.selected = Math.max(0, state.tasks.length - 1);
+  renderList();
+  renderDetail();
+  screen.render();
 }
 
 function renderError(err) {
@@ -363,6 +395,20 @@ screen.render();
 // Key bindings
 screen.key(['up', 'k'], up);
 screen.key(['down', 'j'], down);
+
+// Vim-like gg / G
+screen.key(['g'], () => {
+  const now = Date.now();
+  if (now - gFirstPressAt < 400) {
+    // second 'g' quickly -> go top
+    gFirstPressAt = 0;
+    goTop();
+  } else {
+    gFirstPressAt = now;
+  }
+});
+screen.key(['G'], goBottom);
+
 screen.key(['s'], cycleSort);
 screen.key(['r'], async () => {
   try {
@@ -389,6 +435,15 @@ screen.key(['backspace'], () => {
 screen.key(['enter'], () => {
   if (state.searching) endSearch();
 });
+
+// Detail pane scrolling
+const PAGE_LINES = 10;
+screen.key(['pageup'], () => { detailBox.scroll(-PAGE_LINES); screen.render(); });
+screen.key(['pagedown'], () => { detailBox.scroll(PAGE_LINES); screen.render(); });
+screen.key(['C-u'], () => { detailBox.scroll(-PAGE_LINES); screen.render(); });
+screen.key(['C-d'], () => { detailBox.scroll(PAGE_LINES); screen.render(); });
+screen.key(['C-y'], () => { detailBox.scroll(-1); screen.render(); });
+screen.key(['C-e'], () => { detailBox.scroll(1); screen.render(); });
 
 screen.key(['q', 'C-c'], () => process.exit(0));
 
