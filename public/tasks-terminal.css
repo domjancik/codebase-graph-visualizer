@@ -1,0 +1,43 @@
+/* Terminal-style minimal Tasks view */
+
+:root {
+  --bg: #0c0c0c;
+  --fg: #eaeaea;
+  --dim: #a0a0a0;
+  --muted: #888;
+  --accent: #7ee787; /* soft green for subtle accents */
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--fg);
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+/* top-left with some padding */
+.term {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+  padding: 16px 20px;
+  white-space: pre-wrap;
+}
+
+.dim { color: var(--dim); }
+.muted { color: var(--muted); }
+.accent { color: var(--accent); }
+
+/* Slightly prettier shades for indentation connector */
+.bullet::before {
+  content: "• ";
+  color: var(--muted);
+}
+
+/* Optional soft separator between tasks */
+.sep {
+  color: var(--muted);
+}
+
