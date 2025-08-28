@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasks + Comments - Codebase Graph Visualizer</title>
+    <link rel="stylesheet" href="tasks-comments.css">
+    <!-- Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Tasks + Comments</h1>
+            <div class="sort-controls">
+                <select id="sort-select" class="sort-select">
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="progress-desc">Progress ↓</option>
+                    <option value="progress-asc">Progress ↑</option>
+                    <option value="status">Status</option>
+                    <option value="name">Name</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="tasks-list" id="tasks-list">
+            <!-- Tasks with comments will be rendered here -->
+        </div>
+
+        <div class="empty-state" id="empty-state" style="display: none;">
+            <div class="empty-icon">📝</div>
+            <h2>No tasks found</h2>
+            <p>Create some tasks to see them here with their comments.</p>
+        </div>
+
+        <div class="loading-state" id="loading-state">
+            <div class="loading-spinner"></div>
+            <p>Loading tasks and comments...</p>
+        </div>
+    </div>
+
+    <script src="tasks-comments.js"></script>
+</body>
+</html>
