@@ -8,6 +8,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "demo": "node demo.js",
+    "tui:tasks": "node scripts/tasks-terminal-tui.cjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
@@ -18,7 +19,9 @@
     "puppeteer": "^24.14.0",
     "uuid": "^9.0.0",
     "ws": "^8.16.0",
-    "zod": "^3.22.0"
+    "zod": "^3.22.0",
+    "blessed": "^0.1.81",
+    "fuse.js": "^7.0.0"
   },
   "devDependencies": {
     "@types/node": "^20.10.0"
